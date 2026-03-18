@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Poisson d'avril</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&family=Luckiest+Guy&display=swap" rel="stylesheet">
+<style>
+body{
+  margin:0;
+  overflow:hidden;
+  background:linear-gradient(#87CEFA,#E0FFFF);
+  font-family:'Fredoka',sans-serif;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  height:100vh;
+}
+
+#damageFlash{
+  position:fixed;
+  inset:0;
+  background:rgba(255,0,0,0.4);
+  pointer-events:none;
+  opacity:0;
+  z-index:1500;
+}
+
+.flash{
+  animation:flashRed 1s ease;
+}
+
+@keyframes flashRed{
+  0%{opacity:0.6}
+  100%{opacity:0}
+}
+
+.rainbow{
+  background:linear-gradient(90deg, red, orange, yellow, green, cyan, blue, violet);
+  background-size:600% 100%;
+  animation:rainbowMove 6s linear infinite;
+}
+
+@keyframes rainbowMove{
+  from{background-position:0% 0}
+  to{background-position:100% 0}
+}
+
+h1{
+  position:relative;
+  z-index:2;
+  font-size:70px;
+  color:#ff4d6d;
+  text-shadow:3px 3px 0 white;
+  pointer-events:none;
+  text-align:center;
+  padding:20px;
+}
+
+#counter{
+  position:fixed;
+  top:15px;
+  right:20px;
+  z-index:5;
+  font-size:22px;
+  background:rgba(255,255,255,0.85);
+  padding:8px 14px;
+  border-radius:12px;
+}
+
+#rules{
+  position:fixed;
+  top:20%;
+  left:50%;
+  transform:translateX(-50%);
+  font-size:22px;
+  color:#000;
+  background:rgba(255,255,255,0.8);
+  padding:15px 25px;
+  border-radius:15px;
+  text-align:center;
+  z-index:10;
+  max-width:80%;
+}
+
+.fish{
+  position:absolute;
+  top:-60px;
+  cursor:pointer;
+  animation:fall linear forwards;
+  padding:10px;
+}
+
+.zombie{ filter:grayscale(100%) hue-rotate(90deg); }
+
+@keyframes fall{ to{ transform:translateY(110vh) rotate(360deg);} }
+
+#boss{
+position:fixed;
+bottom:20%;
+left:50%;
+transform:translateX(-50%);
+font-size:160px;
+z-index:50;
+cursor:pointer;
+}
+
+#bossBar{
+position:fixed;
+bottom:10%;
+left:50%;
+transform:translateX(-50%);
+width:220px;
+height:20px;
+background:#ddd;
+border-radius:10px;
+overflow:hidden;
+}
+
+#bossLife{height:100%;background:#ff4d6d;width:100%;}
+
+#trophy{
+position:fixed;
+top:55%;
+left:50%;
+transform:translate(-50%,-50%) scale(0);
+font-size:140px;
+animation:trophyPop 1s forwards;
+}
+
+#victoryText{
+position:fixed;
+top:30%;
+left:50%;
+transform:translateX(-50%);
+font-size:70px;
+color:#ffd700;
+font-family:'Luckiest Guy', cursive;
+text-shadow: 2px 2px 5px #000;
+}
+
+@keyframes trophyPop{
+0%{transform:translate(-50%,-50%) scale(0)}
+100%{transform:translate(-50%,-50%) scale(1)}
+}
+</style>
+</head>
+<body>
+
+<div id="counter">🐟 0</div>
+<div id="damageFlash"></div>
+<h1 id="title">🐟 Poisson d'avril ! 🐟</h1>
+<div id="rules">Clique sur les poissons pour les attraper !<br>Évite les têtes de mort, elles réinitialisent ton compteur !<br>Atteins 20, 50, et 100 poissons pour des surprises !</div>
+
+<script>
+const fishes=['🐟','🐠','🐡','🦈','🐬'];
+
+let firstClick=false;
+let score=0;
+let bossSpawned=false;
+let bossHP=20;
+let spawnInterval;
+let gameStartTime=Date.now();
+
+function startGame(){
+ score=0;
+ bossSpawned=false;
+ bossHP=20;
+ updateCounter();
+ spawnInterval=setInterval(createFish,200);
+}
+
+startGame();
+
+function updateCounter(){
+ document.getElementById('counter').textContent='🐟 '+score;
+}
+
+function vibrate(){ if(navigator.vibrate){ navigator.vibrate(60);} }
+
+function showRick(){
+ const overlay=document.createElement('div');
+ const gif=document.createElement('img');
+ gif.src='https://media.giphy.com/media/Vuw9m5wXviFIQ/giphy.gif';
+ overlay.appendChild(gif);
+ document.body.appendChild(overlay);
+ setTimeout(()=>overlay.remove(),1000);
+}
+
+function explodeFish(fish,isZombie=false){
+ vibrate();
+ if(!firstClick){
+   firstClick=true;
+   const rules=document.getElementById('rules');
+   if(rules) rules.remove();
+   showRick();
+ }
+ if(isZombie){ triggerDamageFlash(); fish.remove(); score=0; updateCounter(); return; }
+ else{ score++; }
+ updateCounter();
+ fish.remove();
+ if(score===20) showRick();
+ if(score===50) document.body.classList.add('rainbow');
+ if(score===100 && !bossSpawned) spawnBoss();
+}
+
+function spawnBoss(){
+ bossSpawned=true;
+ const boss=document.createElement('div');
+ boss.id='boss'; boss.textContent='🐋';
+ const bar=document.createElement('div'); bar.id='bossBar';
+ const life=document.createElement('div'); life.id='bossLife'; bar.appendChild(life);
+ document.body.appendChild(boss); document.body.appendChild(bar);
+ boss.addEventListener('click',()=>{
+  vibrate(); bossHP--; life.style.width=(bossHP*5)+'%';
+  if(bossHP<=0){ boss.remove(); bar.remove(); victory(); }
+ });
+}
+
+function victory(){
+ clearInterval(spawnInterval);
+ document.getElementById('title')?.remove();
+ const text=document.createElement('div'); text.id='victoryText'; text.textContent='VICTOIRE !'; document.body.appendChild(text);
+ const trophy=document.createElement('div'); trophy.id='trophy'; trophy.textContent='🏆'; document.body.appendChild(trophy);
+}
+
+function triggerDamageFlash(){
+ const flash=document.getElementById('damageFlash'); flash.classList.remove('flash'); void flash.offsetWidth; flash.classList.add('flash');
+}
+
+function createFish(){
+ if(bossSpawned) return;
+ const fish=document.createElement('div'); fish.classList.add('fish');
+ const isZombie = Math.random()<0.05;
+ if(isZombie){ fish.textContent='☠️🐟'; fish.classList.add('zombie'); fish.style.fontSize=(20+Math.random()*25)+'px'; }
+ else{ fish.textContent=fishes[Math.floor(Math.random()*fishes.length)]; fish.style.fontSize=(30+Math.random()*50)+'px'; }
+ fish.style.left=Math.random()*100+'vw'; fish.style.animationDuration=(3+Math.random()*4)+'s';
+ fish.addEventListener('click',()=>{ explodeFish(fish,isZombie); });
+ document.body.appendChild(fish); setTimeout(()=>fish.remove(),7000);
+}
+</script>
+</body>
+</html>
